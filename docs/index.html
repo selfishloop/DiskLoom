@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DiskLoom — Ultra-Fast Windows 11 Disk Analyzer, Smart Cleanup &amp; Benchmark</title>
+  <meta name="description" content="DiskLoom — Open-source Windows 11 Fluent disk space analyzer with hybrid NTFS MFT scanning, 100% local AI cleanup, parallel fast deleter, and direct hardware speed benchmark." />
+  <link rel="icon" type="image/png" href="assets/DiskLoom.png" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-elev: rgba(15, 22, 38, 0.72);
+      --card: rgba(18, 25, 42, 0.78);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-glow: rgba(56, 189, 248, 0.42);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --blue: #2563eb;
+      --violet: #a78bfa;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: radial-gradient(circle at 18% 12%, rgba(37, 99, 235, 0.18), transparent 42%),
+                  radial-gradient(circle at 82% 18%, rgba(139, 92, 246, 0.16), transparent 44%),
+                  radial-gradient(circle at 50% 85%, rgba(14, 165, 233, 0.12), transparent 48%),
+                  var(--bg);
+      line-height: 1.6;
+    }
+
+    /* Animated subtle tech grid */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse at 50% 30%, black 35%, transparent 80%);
+    }
+
+    /* Floating ambient aurora orbs */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.32;
+      pointer-events: none;
+      z-index: 0;
+      animation: floatOrb 16s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 420px; height: 420px; background: #2563eb; top: -110px; left: -90px; }
+    .orb-2 { width: 380px; height: 380px; background: #7c3aed; top: 140px; right: -100px; animation-delay: -5s; }
+    .orb-3 { width: 340px; height: 340px; background: #06b6d4; bottom: -100px; left: 36%; animation-delay: -10s; }
+
+    @keyframes floatOrb {
+      0%   { transform: translate(0, 0) scale(1); }
+      50%  { transform: translate(36px, -28px) scale(1.08); }
+      100% { transform: translate(-24px, 32px) scale(0.95); }
+    }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Navbar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: rgba(7, 11, 20, 0.72);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1.18rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand img {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lang-toggle {
+      display: inline-flex;
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+    }
+
+    .lang-toggle button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .lang-toggle button.active {
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      color: #fff;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.2s, box-shadow 0.2s, background 0.2s, border-color 0.2s;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #fff;
+      box-shadow: 0 8px 28px rgba(37, 99, 235, 0.4), inset 0 1px 0 rgba(255,255,255,0.28);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(56, 189, 248, 0.45), inset 0 1px 0 rgba(255,255,255,0.35);
+    }
+
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.65);
+      color: var(--text);
+      border-color: var(--border);
+      backdrop-filter: blur(10px);
+    }
+
+    .btn-secondary:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-glow);
+      background: rgba(30, 41, 59, 0.9);
+    }
+
+    .btn-sm { padding: 8px 14px; font-size: 0.85rem; border-radius: 9px; }
+
+    /* Hero */
+    .hero {
+      padding: 76px 0 48px;
+      text-align: center;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      color: #7dd3fc;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 22px;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+
+    h1 {
+      font-size: clamp(2.35rem, 5.2vw, 4.1rem);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      max-width: 860px;
+      margin: 0 auto 20px;
+      animation: fadeUp 0.7s ease 0.08s both;
+    }
+
+    .gradient-text {
+      background: linear-gradient(120deg, #38bdf8 0%, #818cf8 50%, #c084fc 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      background-size: 200% auto;
+      animation: shineText 6s linear infinite;
+    }
+
+    @keyframes shineText {
+      to { background-position: 200% center; }
+    }
+
+    .hero-sub {
+      max-width: 660px;
+      margin: 0 auto 32px;
+      color: var(--muted);
+      font-size: 1.08rem;
+      animation: fadeUp 0.7s ease 0.16s both;
+    }
+
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 18px;
+      animation: fadeUp 0.7s ease 0.24s both;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 18px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-bottom: 52px;
+      animation: fadeUp 0.7s ease 0.3s both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Interactive App Window Mockup */
+    .app-stage {
+      position: relative;
+      max-width: 980px;
+      margin: 0 auto 84px;
+      border-radius: 18px;
+      background: rgba(15, 20, 34, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(56, 189, 248, 0.14);
+      overflow: hidden;
+      backdrop-filter: blur(20px);
+      animation: fadeUp 0.85s ease 0.35s both;
+      text-align: left;
+    }
+
+    .win-titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: rgba(20, 27, 45, 0.92);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .win-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .win-brand img { width: 22px; height: 22px; border-radius: 5px; }
+
+    .win-tabs {
+      display: flex;
+      gap: 6px;
+      background: rgba(9, 13, 24, 0.65);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .win-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .win-tab.active {
+      background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(37,99,235,0.34));
+      color: #e0f2fe;
+      box-shadow: inset 0 0 0 1px rgba(56,189,248,0.45);
+    }
+
+    .win-dots { display: flex; gap: 8px; }
+    .win-dots span { width: 10px; height: 10px; border-radius: 50%; background: rgba(148,163,184,0.28); }
+    .win-dots span:last-child { background: rgba(244, 63, 94, 0.7); }
+
+    .win-body {
+      padding: 20px;
+      min-height: 360px;
+    }
+
+    .tab-pane { display: none; animation: fadeIn 0.35s ease; }
+    .tab-pane.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* Pane 1: Treemap + Tree */
+    .split-demo {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 16px;
+    }
+
+    .tree-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tree-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(25, 34, 54, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tree-bar {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      opacity: 0.18;
+      border-radius: 10px;
+      transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tree-name { position: relative; z-index: 1; font-size: 0.88rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .tree-size { position: relative; z-index: 1; font-size: 0.84rem; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+
+    .treemap-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: repeat(4, 68px);
+      gap: 7px;
+    }
+
+    .tm-tile {
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      transition: transform 0.22s, filter 0.22s, box-shadow 0.22s;
+      cursor: default;
+      overflow: hidden;
+    }
+    .tm-tile:hover {
+      transform: translateY(-2px) scale(1.015);
+      filter: brightness(1.12);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38);
+    }
+    .tm-tile strong { font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tm-tile span { font-size: 0.74rem; opacity: 0.88; }
+
+    /* Pane 2: AI Insights */
+    .ai-list { display: flex; flex-direction: column; gap: 10px; }
+    .ai-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(25, 34, 54, 0.72);
+      border: 1px solid var(--border);
+      transition: opacity 0.35s, transform 0.35s;
+    }
+    .ai-card.cleaned { opacity: 0.32; transform: scale(0.985); text-decoration: line-through; }
+    .ai-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-right: 8px;
+      letter-spacing: 0.03em;
+    }
+    .tag-cache { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .tag-safe  { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+    .tag-dup   { background: rgba(167, 139, 250, 0.2); color: #c4b5fd; }
+
+    /* Pane 3: Benchmark */
+    .bench-rows { display: flex; flex-direction: column; gap: 12px; }
+    .bench-row {
+      display: grid;
+      grid-template-columns: 155px 1fr 1fr;
+      gap: 14px;
+      align-items: center;
+      padding: 13px 16px;
+      border-radius: 12px;
+      background: rgba(25, 34, 54, 0.72);
+      border: 1px solid var(--border);
+    }
+    .bench-metric { display: flex; flex-direction: column; gap: 6px; }
+    .bench-val { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .bench-track { height: 7px; border-radius: 999px; background: rgba(148,163,184,0.16); overflow: hidden; }
+    .bench-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1); }
+    .fill-read  { background: linear-gradient(90deg, #06b6d4, #38bdf8); }
+    .fill-write { background: linear-gradient(90deg, #7c3aed, #c084fc); }
+
+    .win-status {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 16px;
+      background: rgba(10, 15, 28, 0.9);
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Section Headings */
+    section { padding: 56px 0; }
+    .section-head { text-align: center; max-width: 680px; margin: 0 auto 44px; }
+    .section-head h2 {
+      font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 12px;
+    }
+    .section-head p { color: var(--muted); font-size: 1.02rem; }
+
+    /* Bento Feature Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .feature-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      backdrop-filter: blur(14px);
+      transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    .feature-card.visible {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 0.55s ease, transform 0.55s ease, border-color 0.25s, box-shadow 0.25s;
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-glow);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .f-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, rgba(56,189,248,0.18), rgba(124,58,237,0.18));
+      border: 1px solid rgba(56,189,248,0.28);
+    }
+
+    .feature-card h3 { font-size: 1.08rem; margin-bottom: 8px; }
+    .feature-card p { color: var(--muted); font-size: 0.92rem; }
+
+    /* Tech Strip */
+    .tech-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 20px;
+    }
+    .stat-box {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+    }
+    .stat-box .num {
+      font-size: 1.7rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #38bdf8, #a78bfa);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .stat-box .lbl { color: var(--muted); font-size: 0.84rem; margin-top: 4px; }
+
+    /* Download CTA Box */
+    .cta-box {
+      position: relative;
+      border-radius: 22px;
+      padding: 52px 28px;
+      text-align: center;
+      background: linear-gradient(145deg, rgba(14, 165, 233, 0.16), rgba(124, 58, 237, 0.16));
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      overflow: hidden;
+    }
+    .cta-box h2 { font-size: clamp(1.65rem, 3vw, 2.35rem); margin-bottom: 12px; }
+    .cta-box p { color: var(--muted); max-width: 560px; margin: 0 auto 28px; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0;
+      margin-top: 48px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+    .foot-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    footer a { color: #7dd3fc; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 900px) {
+      .features-grid { grid-template-columns: 1fr 1fr; }
+      .split-demo { grid-template-columns: 1fr; }
+      .tech-strip { grid-template-columns: 1fr 1fr; }
+      .bench-row { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 600px) {
+      .features-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#">
+        <img src="assets/DiskLoom.png" alt="DiskLoom" />
+        <span>DiskLoom</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#preview" data-i18n="nav_preview">Önizleme</a>
+        <a href="#features" data-i18n="nav_features">Özellikler</a>
+        <a href="#download" data-i18n="nav_download">İndir</a>
+        <a href="https://github.com/selfishloop/DiskLoom" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="nav-actions">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button id="btnTr" class="active" type="button">TR</button>
+          <button id="btnEn" type="button">EN</button>
+        </div>
+        <a class="btn btn-primary btn-sm" href="https://github.com/selfishloop/DiskLoom/releases/latest/download/DiskLoom-win-Setup.exe" data-i18n="nav_cta">İndir v0.9.5</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-pill">
+        <span class="pulse-dot"></span>
+        <span data-i18n="hero_badge">v0.9.5 • Açık Kaynak (MIT) • Velopack Otomatik Güncelleme</span>
+      </div>
+
+      <h1>
+        <span data-i18n="hero_title_1">Windows 11 İçin</span>
+        <span class="gradient-text" data-i18n="hero_title_2">Işık Hızında</span>
+        <span data-i18n="hero_title_3">Disk Analizi ve Temizlik</span>
+      </h1>
+
+      <p class="hero-sub" data-i18n="hero_sub">
+        Doğrudan NTFS $MFT okuma motoru, %100 yerel akıllı temizlik, kilitli dosyaları atlayan paralel hızlı silici ve CrystalDiskMark sınıfı donanım hız testi — tek bir modern uygulamada.
+      </p>
+
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="https://github.com/selfishloop/DiskLoom/releases/latest/download/DiskLoom-win-Setup.exe">
+          <span>⬇️</span>
+          <span data-i18n="cta_download">Windows Kurulumunu İndir (Setup.exe)</span>
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/selfishloop/DiskLoom" target="_blank" rel="noopener">
+          <span>⭐</span>
+          <span data-i18n="cta_github">GitHub'da İncele</span>
+        </a>
+      </div>
+
+      <div class="hero-meta">
+        <span>🪟 Windows 10 / 11 (x64)</span>
+        <span>⚡ .NET 8 Native Win32</span>
+        <span>🔒 %100 Çevrimdışı &amp; Sıfır Telemetri</span>
+        <span>⚖️ MIT Lisansı</span>
+      </div>
+
+      <!-- Interactive Animated Preview -->
+      <div id="preview" class="app-stage">
+        <div class="win-titlebar">
+          <div class="win-brand">
+            <img src="assets/DiskLoom.png" alt="DiskLoom" />
+            <span>DiskLoom • MFT</span>
+          </div>
+          <div class="win-tabs">
+            <button class="win-tab active" data-tab="treemap" data-i18n="tab_treemap">Ağaç Haritası</button>
+            <button class="win-tab" data-tab="ai" data-i18n="tab_ai">AI Analiz</button>
+            <button class="win-tab" data-tab="bench" data-i18n="tab_bench">Hız Testi</button>
+          </div>
+          <div class="win-dots"><span></span><span></span><span></span></div>
+        </div>
+
+        <div class="win-body">
+          <!-- Tab 1: Treemap -->
+          <div class="tab-pane active" id="pane-treemap">
+            <div class="split-demo">
+              <div class="tree-rows">
+                <div class="tree-row">
+                  <div class="tree-bar" data-w="84%" style="background:#38bdf8;width:0%"></div>
+                  <div class="tree-name">📁 C:\Projects\rust-workspace</div>
+                  <div class="tree-size">68.4 GB (41.2%)</div>
+                </div>
+                <div class="tree-row">
+                  <div class="tree-bar" data-w="62%" style="background:#8b5cf6;width:0%"></div>
+                  <div class="tree-name">📁 C:\Program Files\Steam</div>
+                  <div class="tree-size">49.8 GB (30.0%)</div>
+                </div>
+                <div class="tree-row">
+                  <div class="tree-bar" data-w="34%" style="background:#22c55e;width:0%"></div>
+                  <div class="tree-name">📁 C:\Users\AppData\Local</div>
+                  <div class="tree-size">24.1 GB (14.5%)</div>
+                </div>
+                <div class="tree-row">
+                  <div class="tree-bar" data-w="22%" style="background:#f59e0b;width:0%"></div>
+                  <div class="tree-name">📁 C:\Windows</div>
+                  <div class="tree-size">18.6 GB (11.2%)</div>
+                </div>
+                <div class="tree-row">
+                  <div class="tree-bar" data-w="11%" style="background:#fb7185;width:0%"></div>
+                  <div class="tree-name">📄 C:\hiberfil.sys</div>
+                  <div class="tree-size">6.4 GB (3.1%)</div>
+                </div>
+              </div>
+              <div class="treemap-grid">
+                <div class="tm-tile" style="grid-column:span 3;grid-row:span 3;background:linear-gradient(135deg,#0284c7,#1d4ed8);">
+                  <strong>rust-workspace</strong><span>68.4 GB</span>
+                </div>
+                <div class="tm-tile" style="grid-column:span 3;grid-row:span 2;background:linear-gradient(135deg,#7c3aed,#4f46e5);">
+                  <strong>Steam</strong><span>49.8 GB</span>
+                </div>
+                <div class="tm-tile" style="grid-column:span 2;grid-row:span 2;background:linear-gradient(135deg,#059669,#0d9488);">
+                  <strong>AppData</strong><span>24.1 GB</span>
+                </div>
+                <div class="tm-tile" style="grid-column:span 1;grid-row:span 2;background:linear-gradient(135deg,#d97706,#ea580c);">
+                  <strong>Win</strong><span>18.6 GB</span>
+                </div>
+                <div class="tm-tile" style="grid-column:span 3;grid-row:span 1;background:linear-gradient(135deg,#e11d48,#be123c);">
+                  <strong>hiberfil.sys • pagefile.sys</strong><span>6.4 GB</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: AI Smart Insights -->
+          <div class="tab-pane" id="pane-ai">
+            <div class="ai-list">
+              <div class="ai-card" id="ai1">
+                <div>
+                  <span class="ai-tag tag-cache">ÖNBELLEK</span>
+                  <strong>Rust Eski / Ara Derleme Artığı: debug\deps (my-engine)</strong>
+                  <div style="font-size:0.82rem;color:var(--muted);margin-top:4px;" data-i18n="ai_desc_1">
+                    Son derlenen .exe çıktısına dokunmadan yalnızca eski/ara derleme dosyalarını temizler.
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <strong>6.42 GB</strong>
+                  <button class="btn btn-secondary btn-sm clean-sim" data-target="ai1" data-i18n="btn_clean">Temizle</button>
+                </div>
+              </div>
+              <div class="ai-card" id="ai2">
+                <div>
+                  <span class="ai-tag tag-safe">GÜVENLİ</span>
+                  <strong>Geçici Dosyalar (AppData\Local\Temp)</strong>
+                  <div style="font-size:0.82rem;color:var(--muted);margin-top:4px;" data-i18n="ai_desc_2">
+                    Kilitli dosyalar otomatik atlanır, Temp klasörü korunarak içi paralel temizlenir.
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <strong>2.18 GB</strong>
+                  <button class="btn btn-secondary btn-sm clean-sim" data-target="ai2" data-i18n="btn_clean">Temizle</button>
+                </div>
+              </div>
+              <div class="ai-card" id="ai3">
+                <div>
+                  <span class="ai-tag tag-dup">KOPYA</span>
+                  <strong>Tekrar Eden Kopya Dosya: ubuntu-24.04-desktop.iso</strong>
+                  <div style="font-size:0.82rem;color:var(--muted);margin-top:4px;" data-i18n="ai_desc_3">
+                    Kısmi SHA-256 doğrulaması ile birebir kopya tespit edildi (Bulut dosyaları atlanır).
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <strong>4.71 GB</strong>
+                  <button class="btn btn-secondary btn-sm clean-sim" data-target="ai3" data-i18n="btn_clean">Temizle</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Benchmark -->
+          <div class="tab-pane" id="pane-bench">
+            <div class="bench-rows">
+              <div class="bench-row">
+                <div>
+                  <strong>SEQ1M Q8T1</strong>
+                  <div style="font-size:0.78rem;color:var(--muted);">Sequential 1 MB • Queue 8</div>
+                </div>
+                <div class="bench-metric">
+                  <div class="bench-val" style="color:#38bdf8;">READ <span class="count-num" data-to="7124">0</span> MB/s</div>
+                  <div class="bench-track"><div class="bench-fill fill-read" data-w="95%"></div></div>
+                </div>
+                <div class="bench-metric">
+                  <div class="bench-val" style="color:#c084fc;">WRITE <span class="count-num" data-to="6480">0</span> MB/s</div>
+                  <div class="bench-track"><div class="bench-fill fill-write" data-w="86%"></div></div>
+                </div>
+              </div>
+              <div class="bench-row">
+                <div>
+                  <strong>RND4K Q32T1</strong>
+                  <div style="font-size:0.78rem;color:var(--muted);">Random 4 KB • Heavy Load</div>
+                </div>
+                <div class="bench-metric">
+                  <div class="bench-val" style="color:#38bdf8;">READ <span class="count-num" data-to="842">0</span> MB/s</div>
+                  <div class="bench-track"><div class="bench-fill fill-read" data-w="74%"></div></div>
+                </div>
+                <div class="bench-metric">
+                  <div class="bench-val" style="color:#c084fc;">WRITE <span class="count-num" data-to="715">0</span> MB/s</div>
+                  <div class="bench-track"><div class="bench-fill fill-write" data-w="64%"></div></div>
+                </div>
+              </div>
+              <div class="bench-row">
+                <div>
+                  <strong>RND4K Q1T1</strong>
+                  <div style="font-size:0.78rem;color:var(--muted);">Random 4 KB • Responsiveness</div>
+                </div>
+                <div class="bench-metric">
+                  <div class="bench-val" style="color:#38bdf8;">READ <span class="count-num" data-to="92">0</span> MB/s</div>
+                  <div class="bench-track"><div class="bench-fill fill-read" data-w="42%"></div></div>
+                </div>
+                <div class="bench-metric">
+                  <div class="bench-val" style="color:#c084fc;">WRITE <span class="count-num" data-to="268">0</span> MB/s</div>
+                  <div class="bench-track"><div class="bench-fill fill-write" data-w="58%"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="win-status">
+          <span data-i18n="status_left">Tamamlandı [NTFS MFT]: C:\</span>
+          <span>482,910 files • 64,120 folders • 167.3 GB • 1.82 s</span>
+        </div>
+      </div>
+
+      <div class="tech-strip">
+        <div class="stat-box">
+          <div class="num">&lt; 2s</div>
+          <div class="lbl" data-i18n="stat_1">NTFS $MFT Disk Taraması</div>
+        </div>
+        <div class="stat-box">
+          <div class="num">24 B</div>
+          <div class="lbl" data-i18n="stat_2">Dosya Başına Bellek Yapısı</div>
+        </div>
+        <div class="stat-box">
+          <div class="num">0 KB</div>
+          <div class="lbl" data-i18n="stat_3">Buluta Gönderilen Veri</div>
+        </div>
+        <div class="stat-box">
+          <div class="num">MIT</div>
+          <div class="lbl" data-i18n="stat_4">Tamamen Açık Kaynak</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="section-head">
+        <h2 data-i18n="feat_heading">Sıradan Disk Araçlarından Farkı</h2>
+        <p data-i18n="feat_sub">Modern Windows 11 arayüzü altında düşük seviyeli Win32 performans mühendisliği.</p>
+      </div>
+
+      <div class="features-grid">
+        <article class="feature-card">
+          <div class="f-icon">⚡</div>
+          <h3 data-i18n="f1_t">Hibrit NTFS $MFT &amp; NT API</h3>
+          <p data-i18n="f1_d">Yönetici modunda ham NTFS $MFT tablosunu 16 MB bloklarla okuyarak, standart modda ise unsafe NtQueryDirectoryFile ile saniyeler içinde tarar.</p>
+        </article>
+        <article class="feature-card">
+          <div class="f-icon">✨</div>
+          <h3 data-i18n="f2_t">%100 Yerel AI Analiz</h3>
+          <p data-i18n="f2_d">Windows/GPU/tarayıcı/Steam önbelleklerini, Rust Cargo ara derleme artıklarını (son .exe'yi koruyarak) ve kısmi SHA-256 ile kopya dosyaları çevrimdışı bulur.</p>
+        </article>
+        <article class="feature-card">
+          <div class="f-icon">🚀</div>
+          <h3 data-i18n="f3_t">Paralel Hızlı Silici</h3>
+          <p data-i18n="f3_d">Windows silici hatalarına son: \\?\ uzun yol desteğiyle çok çekirdekli siler, kullanımdaki kilitli dosyaları atlayıp geri kalan her şeyi temizler.</p>
+        </article>
+        <article class="feature-card">
+          <div class="f-icon">⏱️</div>
+          <h3 data-i18n="f4_t">Gerçek Donanım Hız Testi</h3>
+          <p data-i18n="f4_d">FILE_FLAG_NO_BUFFERING ve 4 KB hizalı bellek ile Windows RAM önbelleğini atlayarak SEQ1M Q8T1 ve RND4K Q32T1 gerçek SSD/HDD hızını ölçer.</p>
+        </article>
+        <article class="feature-card">
+          <div class="f-icon">🎨</div>
+          <h3 data-i18n="f5_t">Windows 11 Fluent &amp; Treemap</h3>
+          <p data-i18n="f5_d">Çerçevesiz koyu/açık tema, canlı USB sürücü algılama, neon Treemap, halka grafik, uzantı dağılımı ve En Büyük 100 dosya görünümü.</p>
+        </article>
+        <article class="feature-card">
+          <div class="f-icon">🔄</div>
+          <h3 data-i18n="f6_t">Velopack Otomatik Güncelleme</h3>
+          <p data-i18n="f6_d">Tek tıkla sessiz kurulum ve GitHub Releases üzerinden otomatik delta güncellemeleri. Üstelik tamamen ücretsiz ve MIT lisanslı.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="download">
+      <div class="cta-box">
+        <h2 data-i18n="dl_title">Diskinde Nelerin Yer Kapladığını Saniyeler İçinde Gör</h2>
+        <p data-i18n="dl_sub">DiskLoom ücretsizdir, reklam içermez ve MIT lisansı altında açık kaynak olarak geliştirilir.</p>
+        <div class="hero-cta" style="margin-bottom:0;">
+          <a class="btn btn-primary" href="https://github.com/selfishloop/DiskLoom/releases/latest/download/DiskLoom-win-Setup.exe">
+            <span>⬇️</span>
+            <span data-i18n="dl_btn_setup">DiskLoom Setup.exe İndir (v0.9.5)</span>
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/selfishloop/DiskLoom/releases/latest" target="_blank" rel="noopener">
+            <span>📦</span>
+            <span data-i18n="dl_btn_all">Tüm Sürüm Dosyaları</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container foot-inner">
+      <div>© 2026–2027 <strong>Selfishloop</strong> • <span data-i18n="foot_license">MIT Lisansı ile açık kaynak</span></div>
+      <div style="display:flex;gap:18px;">
+        <a href="https://github.com/selfishloop/DiskLoom" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/selfishloop/DiskLoom/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/selfishloop/DiskLoom/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const i18n = {
+      tr: {
+        nav_preview: "Önizleme",
+        nav_features: "Özellikler",
+        nav_download: "İndir",
+        nav_cta: "İndir v0.9.5",
+        hero_badge: "v0.9.5 • Açık Kaynak (MIT) • Velopack Otomatik Güncelleme",
+        hero_title_1: "Windows 11 İçin",
+        hero_title_2: "Işık Hızında",
+        hero_title_3: "Disk Analizi ve Temizlik",
+        hero_sub: "Doğrudan NTFS $MFT okuma motoru, %100 yerel akıllı temizlik, kilitli dosyaları atlayan paralel hızlı silici ve CrystalDiskMark sınıfı donanım hız testi — tek bir modern uygulamada.",
+        cta_download: "Windows Kurulumunu İndir (Setup.exe)",
+        cta_github: "GitHub'da İncele",
+        tab_treemap: "Ağaç Haritası",
+        tab_ai: "AI Analiz",
+        tab_bench: "Hız Testi",
+        ai_desc_1: "Son derlenen .exe çıktısına dokunmadan yalnızca eski/ara derleme dosyalarını temizler.",
+        ai_desc_2: "Kilitli dosyalar otomatik atlanır, Temp klasörü korunarak içi paralel temizlenir.",
+        ai_desc_3: "Kısmi SHA-256 doğrulaması ile birebir kopya tespit edildi (Bulut dosyaları atlanır).",
+        btn_clean: "Temizle",
+        status_left: "Tamamlandı [NTFS MFT]: C:\\",
+        stat_1: "NTFS $MFT Disk Taraması",
+        stat_2: "Dosya Başına Bellek Yapısı",
+        stat_3: "Buluta Gönderilen Veri",
+        stat_4: "Tamamen Açık Kaynak",
+        feat_heading: "Sıradan Disk Araçlarından Farkı",
+        feat_sub: "Modern Windows 11 arayüzü altında düşük seviyeli Win32 performans mühendisliği.",
+        f1_t: "Hibrit NTFS $MFT & NT API",
+        f1_d: "Yönetici modunda ham NTFS $MFT tablosunu 16 MB bloklarla okuyarak, standart modda ise unsafe NtQueryDirectoryFile ile saniyeler içinde tarar.",
+        f2_t: "%100 Yerel AI Analiz",
+        f2_d: "Windows/GPU/tarayıcı/Steam önbelleklerini, Rust Cargo ara derleme artıklarını (son .exe'yi koruyarak) ve kısmi SHA-256 ile kopya dosyaları çevrimdışı bulur.",
+        f3_t: "Paralel Hızlı Silici",
+        f3_d: "Windows silici hatalarına son: \\\\?\\ uzun yol desteğiyle çok çekirdekli siler, kullanımdaki kilitli dosyaları atlayıp geri kalan her şeyi temizler.",
+        f4_t: "Gerçek Donanım Hız Testi",
+        f4_d: "FILE_FLAG_NO_BUFFERING ve 4 KB hizalı bellek ile Windows RAM önbelleğini atlayarak SEQ1M Q8T1 ve RND4K Q32T1 gerçek SSD/HDD hızını ölçer.",
+        f5_t: "Windows 11 Fluent & Treemap",
+        f5_d: "Çerçevesiz koyu/açık tema, canlı USB sürücü algılama, neon Treemap, halka grafik, uzantı dağılımı ve En Büyük 100 dosya görünümü.",
+        f6_t: "Velopack Otomatik Güncelleme",
+        f6_d: "Tek tıkla sessiz kurulum ve GitHub Releases üzerinden otomatik delta güncellemeleri. Üstelik tamamen ücretsiz ve MIT lisanslı.",
+        dl_title: "Diskinde Nelerin Yer Kapladığını Saniyeler İçinde Gör",
+        dl_sub: "DiskLoom ücretsizdir, reklam içermez ve MIT lisansı altında açık kaynak olarak geliştirilir.",
+        dl_btn_setup: "DiskLoom Setup.exe İndir (v0.9.5)",
+        dl_btn_all: "Tüm Sürüm Dosyaları",
+        foot_license: "MIT Lisansı ile açık kaynak"
+      },
+      en: {
+        nav_preview: "Preview",
+        nav_features: "Features",
+        nav_download: "Download",
+        nav_cta: "Download v0.9.5",
+        hero_badge: "v0.9.5 • Open Source (MIT) • Velopack Auto-Updates",
+        hero_title_1: "Blazing-Fast",
+        hero_title_2: "Windows 11",
+        hero_title_3: "Disk Analyzer & Cleanup",
+        hero_sub: "Direct raw NTFS $MFT scanning, 100% local smart insights, multi-threaded long-path fast deleter that skips locked files, and CrystalDiskMark-grade speed benchmarks — all in one sleek app.",
+        cta_download: "Download Windows Installer (Setup.exe)",
+        cta_github: "View on GitHub",
+        tab_treemap: "Treemap",
+        tab_ai: "AI Insights",
+        tab_bench: "Benchmark",
+        ai_desc_1: "Cleans only old/intermediate build artifacts while preserving your latest compiled .exe binaries.",
+        ai_desc_2: "Automatically skips locked files in use and clears Temp contents in parallel.",
+        ai_desc_3: "Identical duplicate detected via partial SHA-256 hashing (skips cloud placeholders).",
+        btn_clean: "Clean",
+        status_left: "Completed [NTFS MFT]: C:\\",
+        stat_1: "NTFS $MFT Drive Scan",
+        stat_2: "Per-File Memory Struct",
+        stat_3: "Data Sent to Cloud",
+        stat_4: "Open Source License",
+        feat_heading: "Built Different Under the Hood",
+        feat_sub: "Low-level Win32 performance engineering wrapped in a modern Windows 11 Fluent interface.",
+        f1_t: "Hybrid NTFS $MFT & NT API",
+        f1_d: "Reads raw NTFS Master File Table in 16 MB sequential chunks (Admin) or zero-marshaling NtQueryDirectoryFile (Standard) to scan drives in seconds.",
+        f2_t: "100% Local Smart Insights",
+        f2_d: "Finds Windows/GPU/Browser/Steam caches, Rust Cargo intermediate build artifacts (keeping your binaries safe), and large duplicates completely offline.",
+        f3_t: "Parallel Fast Deleter",
+        f3_d: "No more Windows Shell delete stalls: multi-threaded \\\\?\\ long-path engine that skips locked files and wipes huge folders in seconds.",
+        f4_t: "Direct Hardware Benchmark",
+        f4_d: "Uses FILE_FLAG_NO_BUFFERING with 4 KB aligned buffers to bypass OS RAM cache and measure true SEQ1M Q8T1 & RND4K Q32T1 speeds.",
+        f5_t: "Windows 11 Fluent & Treemap",
+        f5_d: "Frameless dark/light themes, real-time USB hot-plug drive cards, neon glass Treemap, donut chart, extensions breakdown, and Top 100 files.",
+        f6_t: "Velopack Auto-Updates",
+        f6_d: "One-click silent installer and automatic delta updates via GitHub Releases. Completely free and open source under MIT.",
+        dl_title: "See What's Filling Your Drive in Seconds",
+        dl_sub: "DiskLoom is free, ad-free, privacy-first, and open source under the MIT License.",
+        dl_btn_setup: "Download DiskLoom Setup.exe (v0.9.5)",
+        dl_btn_all: "All Release Assets",
+        foot_license: "Open source under the MIT License"
+      }
+    };
+
+    function setLang(lang) {
+      document.documentElement.lang = lang;
+      document.getElementById('btnTr').classList.toggle('active', lang === 'tr');
+      document.getElementById('btnEn').classList.toggle('active', lang === 'en');
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[lang][key]) el.textContent = i18n[lang][key];
+      });
+      localStorage.setItem('diskloom_lang', lang);
+    }
+
+    document.getElementById('btnTr').onclick = () => setLang('tr');
+    document.getElementById('btnEn').onclick = () => setLang('en');
+    const saved = localStorage.getItem('diskloom_lang');
+    if (saved === 'en' || saved === 'tr') setLang(saved);
+
+    // Animate tree bars on load
+    function animateTreeBars() {
+      document.querySelectorAll('.tree-bar').forEach(b => {
+        b.style.width = '0%';
+        requestAnimationFrame(() => setTimeout(() => { b.style.width = b.dataset.w; }, 60));
+      });
+    }
+    animateTreeBars();
+
+    // Animate benchmark bars & counters
+    function animateBench() {
+      document.querySelectorAll('.bench-fill').forEach(el => {
+        el.style.width = '0%';
+        requestAnimationFrame(() => setTimeout(() => { el.style.width = el.dataset.w; }, 60));
+      });
+      document.querySelectorAll('.count-num').forEach(el => {
+        const target = parseInt(el.dataset.to, 10);
+        const start = performance.now();
+        const dur = 950;
+        function tick(now) {
+          const t = Math.min(1, (now - start) / dur);
+          const eased = 1 - Math.pow(1 - t, 3);
+          el.textContent = Math.round(target * eased).toLocaleString();
+          if (t < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+    }
+
+    // Tab switcher
+    document.querySelectorAll('.win-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.win-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        const id = btn.dataset.tab;
+        document.getElementById('pane-' + id).classList.add('active');
+        if (id === 'treemap') animateTreeBars();
+        if (id === 'bench') animateBench();
+      });
+    });
+
+    // Interactive clean simulation in AI tab
+    document.querySelectorAll('.clean-sim').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const card = document.getElementById(btn.dataset.target);
+        card.classList.toggle('cleaned');
+      });
+    });
+
+    // Scroll reveal for feature cards
+    const io = new IntersectionObserver(entries => {
+      entries.forEach((entry, idx) => {
+        if (entry.isIntersecting) {
+          setTimeout(() => entry.target.classList.add('visible'), idx * 70);
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.feature-card').forEach(c => io.observe(c));
+  </script>
+</body>
+</html>
