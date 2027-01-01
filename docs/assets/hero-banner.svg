@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 280" width="1000" height="280">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070b14"/>
+      <stop offset="50%" stop-color="#0d1528"/>
+      <stop offset="100%" stop-color="#11182c"/>
+    </linearGradient>
+    <radialGradient id="orb1" cx="20%" cy="25%" r="45%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb2" cx="82%" cy="72%" r="45%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8">
+        <animate attributeName="stop-color" values="#38bdf8;#818cf8;#c084fc;#38bdf8" dur="6s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="50%" stop-color="#818cf8">
+        <animate attributeName="stop-color" values="#818cf8;#c084fc;#38bdf8;#818cf8" dur="6s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="100%" stop-color="#c084fc">
+        <animate attributeName="stop-color" values="#c084fc;#38bdf8;#818cf8;#c084fc" dur="6s" repeatCount="indefinite"/>
+      </stop>
+    </linearGradient>
+    <linearGradient id="scanLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#a78bfa" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="logoD" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2dd4bf"/>
+      <stop offset="55%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+    <linearGradient id="logoWeave" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#c084fc"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94a3b8" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="280" rx="18" fill="url(#bg)"/>
+  <rect width="1000" height="280" rx="18" fill="url(#grid)"/>
+  <rect width="1000" height="280" rx="18" fill="url(#orb1)"/>
+  <rect width="1000" height="280" rx="18" fill="url(#orb2)"/>
+  <rect x="0.75" y="0.75" width="998.5" height="278.5" rx="17.5" fill="none" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="1.5"/>
+
+  <!-- Animated scan sweep line -->
+  <rect x="-260" y="274" width="260" height="3" rx="1.5" fill="url(#scanLine)">
+    <animate attributeName="x" values="-260;1000" dur="3.6s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- Stylized woven D icon -->
+  <g transform="translate(84, 78)">
+    <rect x="0" y="0" width="112" height="112" rx="26" fill="#060c1f" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.5"/>
+    <path d="M30 24 H58 C80 24 90 38 90 56 C90 74 80 88 58 88 H30 Z M45 38 V74 H57 C70 74 75 66 75 56 C75 46 70 38 57 38 Z" fill="url(#logoD)"/>
+    <rect x="20" y="48" width="44" height="16" rx="5" fill="url(#logoWeave)"/>
+    <rect x="50" y="36" width="15" height="40" rx="4" fill="#3b82f6"/>
+    <circle cx="96" cy="18" r="4" fill="#22c55e">
+      <animate attributeName="opacity" values="1;0.35;1" dur="2.2s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Title & Tagline -->
+  <g transform="translate(228, 92)">
+    <text x="0" y="36" fill="url(#titleGrad)" font-family="Segoe UI, system-ui, sans-serif" font-size="54" font-weight="800" letter-spacing="-1.5">DiskLoom</text>
+    <rect x="255" y="6" width="76" height="26" rx="13" fill="#0ea5e9" fill-opacity="0.16" stroke="#38bdf8" stroke-opacity="0.45"/>
+    <text x="293" y="23" text-anchor="middle" fill="#7dd3fc" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="700">v0.9.5</text>
+
+    <text x="0" y="72" fill="#e2e8f0" font-family="Segoe UI, system-ui, sans-serif" font-size="19" font-weight="500">
+      Ultra-Fast Windows 11 Disk Analyzer, Local AI Cleanup &amp; Speed Benchmark
+    </text>
+
+    <!-- Feature pills -->
+    <g transform="translate(0, 96)" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="600">
+      <rect x="0" y="0" width="136" height="28" rx="14" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.35"/>
+      <text x="68" y="18" text-anchor="middle" fill="#7dd3fc">NTFS $MFT Engine</text>
+
+      <rect x="148" y="0" width="144" height="28" rx="14" fill="#1e293b" stroke="#a78bfa" stroke-opacity="0.35"/>
+      <text x="220" y="18" text-anchor="middle" fill="#c4b5fd">100% Local AI Clean</text>
+
+      <rect x="304" y="0" width="146" height="28" rx="14" fill="#1e293b" stroke="#22c55e" stroke-opacity="0.35"/>
+      <text x="377" y="18" text-anchor="middle" fill="#86efac">Parallel Fast Deleter</text>
+
+      <rect x="462" y="0" width="154" height="28" rx="14" fill="#1e293b" stroke="#f59e0b" stroke-opacity="0.35"/>
+      <text x="539" y="18" text-anchor="middle" fill="#fcd34d">Direct I/O Benchmark</text>
+    </g>
+  </g>
+</svg>
